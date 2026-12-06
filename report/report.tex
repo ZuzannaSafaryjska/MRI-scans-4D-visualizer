@@ -6,6 +6,11 @@
 \usepackage{ltablex} % Pozwala tabelom tabularx łamać się na wiele stron
 \usepackage{amsmath}
 \usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{float}
+
+\graphicspath{{images}}
 
 \keepXColumns % Zachowuje szerokość kolumn X przy używaniu ltablex
 
@@ -262,6 +267,103 @@ NFR4 & \textbf{Slice Scrubbing Responsiveness.} & Scrolling through 2D slices in
         \item \textbf{Raw Data:} A contiguous multidimensional \textit{Voxel} array immediately following the blank separator line.
     \end{itemize}
     \item \textbf{Operational Context:} Used for complex multi-label \textit{Annotation Masks} and overlapping \textit{Regions of Interest (ROI/VOI)} during 3D rendering workflows.
+\end{itemize}
+
+\section{Use case model}
+
+\subsection{Study Ingestion}
+\begin{itemize}
+    \item \textbf{Objective:} To enable loading a 4D MRI image series
+    into the application and preparing volumetric data for responsive 
+    visualization and clinical analysis while preserving patient confidentiality.
+    \item \textbf{Actors:}
+    \begin{itemize}
+        \item \textbf{Clinical Annotator} (Primary Actor) – initiates the study import workflow into the system.
+        \item \textbf{External PACS / Storage} (External System Actor) – external repository or storage medium from which the study files are retrieved.
+    \end{itemize}
+    \item \textbf{Basic Flow:}
+    \begin{itemize}
+        \item \textbf{Verify Lossless Pixel Fidelity} – the system validates file structural 
+        integrity and ensures raw 12-bit or 16-bit MR signal intensities are loaded 
+        without lossy compression or bit-depth truncation (FR3).
+        \item \textbf{Build Octree Spatial Hierarchy \& Index Metadata} – the system indexes 
+        study metadata (such as matrix dimensions, voxel spacing, and acquisition phases) and 
+        partitions the 3D/4D dataset into a multi-resolution Octree Spatial Hierarchy 
+        to achieve an ingestion time under 5 seconds (NFR2) and progressive rendering.
+        \item \textbf{Record Audit Trail} – the system automatically 
+        logs the ingestion event in an immutable chronological Audit Trail.
+    \end{itemize}
+    \item \textbf{Extensions:}
+    \begin{itemize}
+        \item \textbf{De-identify PHI (De-identification)} – triggered conditionally
+        when Protected Health Information is present in file headers (e.g., DICOM)
+        or when de-identification mode is enabled; the algorithm irreversibly strips or pseudonymizes sensitive patient data (FR5).
+        \item \textbf{Inspect Study Metadata} – triggered on user request when the clinician opens a dedicated inspection panel
+        to view detailed acquisition and spatial parameters (FR4).
+    \end{itemize}
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.9\textwidth]{UC1_Study_Ingestion.png}
+        \caption{Use case no. 1 - Study Ingestion diagram}
+    \end{figure}
+\end{itemize}
+
+\subsection{Lesion Delineation}
+\begin{itemize}
+    \item \textbf{Objective:} To allow a specialist 
+    to perform interactive and semi-automated segmentation of suspected neoplastic lesions
+    across 4D MRI slices, generate an Annotation Mask, and persist the resulting volume.
+    \item \textbf{Actors:}
+    \begin{itemize}
+        \item \textbf{Clinical Annotator} (Primary Actor) – inspects scans,
+        defines Regions/Volumes of Interest (ROI/VOI), and edits mask layers.
+    \end{itemize}
+    \item \textbf{Basic Flow:}
+    \begin{itemize}
+        \item \textbf{Navigate 4D MPR Views} – browsing across three mutually orthogonal Multi-Planar Reconstruction planes (Axial, Coronal, Sagittal) and temporal acquisition phases $t_0 \dots t_n$ (FR1). This use case obligatorily includes Synchronize Crosshair (linking crosshair coordinates across all three orthogonal planes) and can be extended by Play Cine Loop (automated cyclic playback across time frames).
+        \item \textbf{Update Audit Trail} – every voxel addition or removal on the active segmentation layer is recorded in the Audit Trail along with the user identifier and timestamp.
+        \item \textbf{Serialize Annotation Mask} – exporting the completed mask into a standardized persistent format (DICOM-SEG, NIfTI, or NRRD), supported by crash recovery safeguards ensuring an RPO of less than 60 seconds (NFR1).
+    \end{itemize}
+    \item \textbf{Extensions:}
+    \begin{itemize}
+        \item \textbf{Paint Voxels (Voxel Painting)} – manually adding or erasing voxels using a brush with an adjustable radius.
+        \item \textbf{Grow Region by Threshold (Threshold-Based Growing)} – semi-automated region expansion from a selected seed voxel within a bounded signal intensity interval.
+        \item \textbf{Interpolate Contours} – automatically generating intermediate 2D boundary polygons across unannotated slices between two manually drawn guide contours.
+        \item \textbf{Compute Lesion Volume (Volumetric Integration)} – calculating the physical volume of the delineated mask in cubic centimeters ($cm^3$) based on positive voxel count and elementary voxel spacing (FR6).
+    \end{itemize}
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.9\textwidth]{UC2_Lesion_Delineation.png}
+        \caption{Use case no. 2 - Lesion Delineation diagram}
+    \end{figure}
+\end{itemize}
+
+\subsection{Quality Adjudication}
+\begin{itemize}
+    \item \textbf{Objective:} To perform expert peer review and formal sign-off on the final reference segmentation (ground truth), evaluate tumor contrast enhancement dynamics, and distribute outputs for clinical and research purposes. 
+    \item \textbf{Actors:}
+    \begin{itemize}
+        \item \textbf{Clinician} (Abstract Actor) – generalization of medical roles interacting with clinical outputs.
+        \item \textbf{Reviewing Radiologist} (Primary Actor, inherits from Clinician) – senior clinician responsible for inspecting submitted masks, resolving boundary discrepancies, and signing off on ground truth.
+        \item \textbf{Oncologist} (Secondary / Recipient Actor, inherits from Clinician) – attending physician who reviews volumetric measurements and kinetic curves to formulate treatment strategies.
+        \item \textbf{Research Consumer} (Secondary / Recipient Actor) – biomedical data scientist or AI researcher retrieving anonymized, standardized masks and kinetic data for model training and evaluation.
+    \end{itemize}
+    \item \textbf{Basic Flow:}
+    \begin{itemize}
+        \item \textbf{Compare Multi-Observer Masks (Dice Similarity Score)} – comparing segmentations created by multiple annotators and computing the Dice Similarity Score to quantify spatial overlap and resolve margin discrepancies.
+        \item \textbf{Sign Off Ground Truth \& Update Audit Trail} – official approval of the final reference mask by the senior radiologist, recorded in the Audit Trail.
+        \item \textbf{Serialize Approved Dataset} – exporting approved, de-identified dataset (DICOM-SEG or NIfTI mask) for retrieval by the Research Consumer.
+    \end{itemize}
+    \item \textbf{Extensions:}
+    \begin{itemize}
+        \item \textbf{Perform Perfusion Profiling (TIC / TTP / MER)} – extracting the Time-Intensity Curve (TIC) along with quantitative perfusion metrics (Time-to-Peak, Maximum Enhancement Ratio) within the approved ROI. This use case includes Classify Kinetic Profile (Type I / II / III), which categorizes the curve into Persistent, Plateau, or Wash-out hemodynamic profiles.
+        \item \textbf{Generate Clinical Report Sheet (PDF)} – generating a non-editable PDF report combining study metadata, representative cross-sections with tumor overlays, and kinetic graphs, delivered to the Oncologist.
+    \end{itemize}
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.9\textwidth]{UC3_Quality_Adjudication.png}
+        \caption{Use case no. 3 - Quality Adjudication diagram}
+    \end{figure}
 \end{itemize}
 
 \end{document}
