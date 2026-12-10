@@ -1,0 +1,27 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Clinical Annotator" as CA
+actor "External PACS / Storage" as PACS
+
+rectangle "4D MRI Visualization System" {
+  usecase "UC1: Study Ingestion" as UC1
+  usecase "Verify Lossless\nPixel Fidelity" as Inc1
+  usecase "Build Octree Spatial Hierarchy\n& Index Metadata" as Inc2
+  usecase "Record Audit Trail" as Inc3
+  usecase "De-identify PHI\n(De-identification)" as Ext1
+  usecase "Inspect Study Metadata" as Ext2
+}
+
+CA --> UC1
+UC1 --> PACS
+
+UC1 ..> Inc1 : <<include>>
+UC1 ..> Inc2 : <<include>>
+UC1 ..> Inc3 : <<include>>
+
+Ext1 ..> UC1 : <<extend>>\n[PHI present / anonymized mode]
+Ext2 ..> UC1 : <<extend>>\n[on user request]
+@enduml

@@ -1,0 +1,38 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Clinician" as Clin
+actor "Reviewing Radiologist" as RR
+actor "Oncologist" as Onc
+actor "Research Consumer" as RC
+
+RR --|> Clin
+Onc --|> Clin
+
+rectangle "4D MRI Visualization System" {
+  usecase "UC3: Quality Adjudication" as UC3
+  
+  usecase "Compare Multi-Observer Masks\n(Dice Similarity Score)" as Dice
+  usecase "Sign Off Ground Truth\n& Update Audit Trail" as Sign
+  usecase "Serialize Approved Dataset\n(DICOM-SEG / NIfTI)" as SerApp
+  
+  usecase "Perform Perfusion Profiling\n(TIC / TTP / MER)" as Perf
+  usecase "Classify Kinetic Profile\n(Type I / II / III)" as Kin
+  usecase "Generate Clinical Report Sheet\n(PDF)" as Rep
+}
+
+RR --> UC3
+
+UC3 ..> Dice : <<include>>
+UC3 ..> Sign : <<include>>
+UC3 ..> SerApp : <<include>>
+SerApp --> RC
+
+Perf ..> UC3 : <<extend>>
+Perf ..> Kin : <<include>>
+
+Rep ..> UC3 : <<extend>>
+Rep --> Onc
+@enduml

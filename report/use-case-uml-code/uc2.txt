@@ -1,0 +1,39 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Clinical Annotator" as CA
+
+rectangle "4D MRI Visualization System" {
+  usecase "UC2: Lesion Delineation" as UC2
+  
+  usecase "Navigate 4D MPR Views" as Nav
+  usecase "Synchronize Crosshair" as Cross
+  usecase "Play Cine Loop\n(Cine Looping)" as Cine
+  usecase "Adjust Window & Level (W/L)" as WL
+  
+  usecase "Update Audit Trail" as Audit
+  usecase "Serialize Annotation Mask\n(DICOM-SEG / NIfTI / NRRD)" as Ser
+  
+  usecase "Paint Voxels\n(Voxel Painting)" as Paint
+  usecase "Grow Region by Threshold\n(Threshold-Based Growing)" as Grow
+  usecase "Interpolate Contours" as Interp
+  usecase "Compute Lesion Volume\n(Volumetric Integration)" as Vol
+}
+
+CA --> UC2
+
+UC2 ..> Nav : <<include>>
+Nav ..> Cross : <<include>>
+Cine ..> Nav : <<extend>>
+WL ..> Nav : <<extend>>
+
+UC2 ..> Audit : <<include>>
+UC2 ..> Ser : <<include>>
+
+Paint ..> UC2 : <<extend>>
+Grow ..> UC2 : <<extend>>
+Interp ..> UC2 : <<extend>>
+Vol ..> UC2 : <<extend>>
+@enduml
