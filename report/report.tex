@@ -6,11 +6,11 @@
 \usepackage{ltablex} % Pozwala tabelom tabularx łamać się na wiele stron
 \usepackage{amsmath}
 \usepackage{hyperref}
-\usepackage{graphicx}
+\usepackage[draft]{graphicx} % Remove [draft] when PNG files are present in images/
 \usepackage{enumitem}
 \usepackage{float}
 
-\graphicspath{{images}}
+\graphicspath{{images/}}
 
 \keepXColumns % Zachowuje szerokość kolumn X przy używaniu ltablex
 
@@ -22,6 +22,7 @@
 
 \begin{document}
 
+\pagenumbering{roman}
 \begin{titlepage}
     \centering
     \vspace*{2cm}
@@ -38,8 +39,8 @@
         Authors:        & Jakub Toporek, Zuzanna Safaryjska, Xawier Słupik, Mateusz Pyrek,     \\
                         & Maciej Gajdziński, Oskar Bednarek, Eryk Borowiecki, Michał Głogowski \\
         Created:        & 13.11.2026                                                           \\
-        Modified:       &                                                                      \\
-        Version:        & {[1.3.0]}                                                            \\
+        Modified:       & 14.12.2026                                                           \\
+        Version:        & {[1.4.0]}                                                            \\
         Classification: & Confidential                                                         \\
     \end{tabularx}
 
@@ -48,6 +49,7 @@
 
 \tableofcontents
 \newpage
+\pagenumbering{arabic}
 
 \section{Document history}
 
@@ -59,9 +61,10 @@
     \hline
     1.0.0            & 2026-11-13    & JT, ZS          &                      & Initial document draft          \\ \hline
     1.1.0            & 2026-11-15    & XS, MiG         &                      & Requirements and file formats   \\ \hline
-    1.2.0            & 2026-11-16    & EB, OB          &                      & Project dicitonary              \\ \hline
+    1.2.0            & 2026-11-16    & EB, OB          &                      & Project dictionary              \\ \hline
     1.2.1            & 2026-11-25    & EB              & JN                   & Alphabetical dictionary order   \\ \hline
-    1.3.0            & 2026-12-06    & XS              &                      & Use case model                  \\ 
+    1.3.0            & 2026-12-06    & XS              &                      & Use case model                  \\ \hline
+    1.4.0            & 2026-12-14    & OB              &                      & Domain class model              \\ 
     \hline
 \end{tabularx}
 
@@ -306,7 +309,7 @@ NFR4 & \textbf{Slice Scrubbing Responsiveness.} & Scrolling through 2D slices in
     \end{itemize}
     \begin{figure}[H]
         \centering
-        \includegraphics[width=0.9\textwidth]{UC1_Study_Ingestion.png}
+        \includegraphics[width=0.9\textwidth, height=6cm, keepaspectratio]{UC1_Study_Ingestion.png}
         \caption{Use case no. 1 - Study Ingestion diagram}
     \end{figure}
 \end{itemize}
@@ -336,7 +339,7 @@ NFR4 & \textbf{Slice Scrubbing Responsiveness.} & Scrolling through 2D slices in
     \end{itemize}
     \begin{figure}[H]
         \centering
-        \includegraphics[width=0.9\textwidth]{UC2_Lesion_Delineation.png}
+        \includegraphics[width=0.9\textwidth, height=6cm, keepaspectratio]{UC2_Lesion_Delineation.png}
         \caption{Use case no. 2 - Lesion Delineation diagram}
     \end{figure}
 \end{itemize}
@@ -364,9 +367,85 @@ NFR4 & \textbf{Slice Scrubbing Responsiveness.} & Scrolling through 2D slices in
     \end{itemize}
     \begin{figure}[H]
         \centering
-        \includegraphics[width=0.9\textwidth]{UC3_Quality_Adjudication.png}
+        \includegraphics[width=0.9\textwidth, height=6cm, keepaspectratio]{UC3_Quality_Adjudication.png}
         \caption{Use case no. 3 - Quality Adjudication diagram}
     \end{figure}
 \end{itemize}
+
+\section{Domain Class Model}
+
+\subsection{Identification of Candidate Classes}
+Following the object-oriented analysis methodology, terms defined in the \textit{Project Dictionary} were filtered to identify domain class candidates. Terms classified as \textbf{Persons (Actors)}, \textbf{Subjects (Data Objects)}, and \textbf{Conceptual Entities} were selected as candidate classes, whereas \textbf{Functions} and \textbf{Activities} (e.g., \textit{Voxel Painting}, \textit{Contour Interpolation}, \textit{Volumetric Integration}) were assigned as behavioral operations on the corresponding domain classes.
+
+\begin{itemize}
+    \item \textbf{Persons:} \textit{Clinician} (abstract generalization), \textit{Clinical Annotator}, \textit{Reviewing Radiologist}, \textit{Oncologist}, \textit{Research Consumer}, \textit{System Administrator}.
+    \item \textbf{Subjects / Data Objects:} \textit{4D MRI Dataset}, \textit{DICOM Instance}, \textit{Octree Spatial Hierarchy}, \textit{Voxel}, \textit{Annotation Mask}, \textit{Audit Trail}, \textit{Clinical Report Sheet}.
+    \item \textbf{Conceptual Entities:} \textit{Region of Interest (ROI)}, \textit{Carcinogenic Tissue}, \textit{Time-Intensity Curve (TIC)} (incorporating \textit{Time-to-Peak} and \textit{Maximum Enhancement Ratio} metrics), \textit{Dice Similarity Score}, \textit{Multi-Planar Reconstruction (MPR)}, \textit{Window and Level (W/L)}, \textit{Look-Up Table (LUT)}.
+\end{itemize}
+
+\subsection{Generalization Hierarchies}
+To eliminate attribute redundancy and accurately reflect clinical privileges defined in the Use Case Model, the following generalization hierarchy was established:
+\begin{itemize}
+    \item \textbf{Clinician} serves as an abstract superclass capturing common clinical practitioner attributes (\texttt{userId}, \texttt{fullName}, \texttt{department}) and visualization capabilities (\textit{MPR} navigation).
+    \item \textbf{Clinical Annotator}, \textbf{Reviewing Radiologist}, and \textbf{Oncologist} inherit from \textbf{Clinician}, specializing permissions for primary lesion delineation, multi-observer ground truth sign-off, and oncological treatment review, respectively.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth, height=8cm, keepaspectratio]{Domain_Class_Diagram.png}
+    \caption{UML Domain Class Diagram of the 4D MRI Visualization System}
+    \label{fig:domain_class_diagram}
+\end{figure}
+
+\subsection{Description of Associations}
+
+Table~\ref{tab:associations} specifies all structural associations modeled in the UML Class Diagram (Figure~\ref{fig:domain_class_diagram}), defining source and target classes, multiplicities (cardinalities), association names, and the semantic direction of name reading.
+
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.1cm}|c|>{\raggedright\arraybackslash}p{3.1cm}|c|>{\raggedright\arraybackslash}X|c|}
+    \caption{Description of associations in the Domain Class Model} \label{tab:associations} \\
+    \hline
+    \textbf{Source Class} & \textbf{Mult.} & \textbf{Target Class} & \textbf{Mult.} & \textbf{Relation Name} & \textbf{Direction} \\
+    \hline
+    \endfirsthead
+
+    \hline
+    \textbf{Source Class} & \textbf{Mult.} & \textbf{Target Class} & \textbf{Mult.} & \textbf{Relation Name} & \textbf{Direction} \\
+    \hline
+    \endhead
+
+    \hline
+    \multicolumn{6}{|r|}{\textit{Continued on next page...}} \\
+    \hline
+    \endfoot
+
+    \hline
+    \endlastfoot
+
+    Clinical Annotator & 1 & 4D MRI Dataset & 0..* & ingests & $\rightarrow$ \\ \hline
+    4D MRI Dataset & 1 & DICOM Instance & 1..* & composed of (composition) & $\rightarrow$ \\ \hline
+    4D MRI Dataset & 1 & Octree Spatial Hierarchy & 1 & indexed by (composition) & $\rightarrow$ \\ \hline
+    4D MRI Dataset & 1 & Voxel & 1..* & contains (composition) & $\rightarrow$ \\ \hline
+    Clinician & 1 & Multi-Planar Reconstruction (MPR) & 1..* & navigates & $\rightarrow$ \\ \hline
+    Multi-Planar Reconstruction (MPR) & 1..* & 4D MRI Dataset & 1 & reslices & $\rightarrow$ \\ \hline
+    Multi-Planar Reconstruction (MPR) & 1 & Window and Level (W/L) & 1 & applies & $\rightarrow$ \\ \hline
+    Multi-Planar Reconstruction (MPR) & 1 & Look-Up Table (LUT) & 0..1 & maps intensity via & $\rightarrow$ \\ \hline
+    Clinical Annotator & 1 & Annotation Mask & 0..* & delineates & $\rightarrow$ \\ \hline
+    4D MRI Dataset & 1 & Annotation Mask & 0..* & co-registered with & $\rightarrow$ \\ \hline
+    Annotation Mask & 1 & Region of Interest (ROI) & 1..* & defines (composition) & $\rightarrow$ \\ \hline
+    Region of Interest (ROI) & 1 & Carcinogenic Tissue & 0..1 & characterizes & $\rightarrow$ \\ \hline
+    Reviewing Radiologist & 1 & Annotation Mask & 0..* & adjudicates \& signs off & $\rightarrow$ \\ \hline
+    Reviewing Radiologist & 1 & Dice Similarity Score & 0..* & evaluates & $\rightarrow$ \\ \hline
+    Dice Similarity Score & 0..* & Annotation Mask & 2 & compares & $\rightarrow$ \\ \hline
+    Region of Interest (ROI) & 1 & Time-Intensity Curve (TIC) & 0..1 & yields & $\rightarrow$ \\ \hline
+    Reviewing Radiologist & 1 & Clinical Report Sheet & 0..* & generates & $\rightarrow$ \\ \hline
+    Clinical Report Sheet & 1 & 4D MRI Dataset & 1 & summarizes & $\rightarrow$ \\ \hline
+    Clinical Report Sheet & 1 & Time-Intensity Curve (TIC) & 0..* & includes & $\rightarrow$ \\ \hline
+    Oncologist & 1 & Clinical Report Sheet & 0..* & reviews & $\rightarrow$ \\ \hline
+    Research Consumer & 1 & Annotation Mask & 0..* & retrieves anonymized & $\rightarrow$ \\ \hline
+    Audit Trail & 0..* & 4D MRI Dataset & 1 & tracks & $\rightarrow$ \\ \hline
+    Audit Trail & 0..* & Annotation Mask & 0..1 & logs changes on & $\rightarrow$ \\ \hline
+    System Administrator & 1 & Audit Trail & 0..* & monitors & $\rightarrow$ \\ \hline
+\end{tabularx}
 
 \end{document}
