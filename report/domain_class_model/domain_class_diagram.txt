@@ -1,0 +1,168 @@
+@startuml
+top to bottom direction
+skinparam linetype ortho
+skinparam nodesep 70
+skinparam ranksep 80
+skinparam shadowing false
+
+' --- PERSONS (ACTORS) ---
+abstract class Clinician {
++userId : String
++fullName : String
++department : String
+}
+
+class "Clinical Annotator" as ClinicalAnnotator {
++certificationLevel : String
+}
+
+class "Reviewing Radiologist" as ReviewingRadiologist {
++boardLicenseId : String
+}
+
+class Oncologist {
++specialty : String
+}
+
+class "Research Consumer" as ResearchConsumer {
++researcherId : String
++institution : String
+}
+
+class "System Administrator" as SystemAdministrator {
++adminId : String
++accessRole : String
+}
+
+Clinician <|-- ClinicalAnnotator
+Clinician <|-- ReviewingRadiologist
+Clinician <|-- Oncologist
+
+' --- SUBJECTS / DATA OBJECTS ---
+class "4D MRI Dataset" as Dataset {
++studyUID : String
++modalitySequence : String
++dimensionsXYZT : int[4]
++voxelSpacing : float[3]
++isDeidentified : Boolean
+}
+
+class "DICOM Instance" as DicomInstance {
++sopInstanceUID : String
++seriesUID : String
++sliceLocation : float
++bitDepth : int
+}
+
+class "Octree Spatial Hierarchy" as Octree {
++maxDepth : int
++chunkResolution : int[3]
+}
+
+class Voxel {
++coordX : int
++coordY : int
++coordZ : int
++timePhase : int
++signalIntensity : int
+}
+
+class "Annotation Mask" as Mask {
++maskId : String
++format : String
++volumeCm3 : float
++isApproved : Boolean
+}
+
+class "Audit Trail" as AuditTrail {
++entryId : String
++timestamp : DateTime
++actionType : String
++actorId : String
+}
+
+class "Clinical Report Sheet" as ReportSheet {
++reportId : String
++generatedAt : DateTime
++fileFormat : String = "PDF"
+}
+
+' --- CONCEPTUAL ENTITIES ---
+class "Region of Interest (ROI)" as ROI {
++roiId : String
++label : String
++isVolumetric : Boolean
+}
+
+class "Carcinogenic Tissue" as Tissue {
++tissueId : String
++pathologyGrade : String
+}
+
+class "Time-Intensity Curve (TIC)" as TIC {
++curveId : String
++kineticType : String
++signalSeries : float[]
++timeToPeak : float
++maxEnhancementRatio : float
+}
+
+class "Dice Similarity Score" as DiceScore {
++scoreValue : float
++computedAt : DateTime
+}
+
+class "Multi-Planar Reconstruction (MPR)" as MPR {
++activePlane : String
++crosshairXYZ : int[3]
++currentTimeFrame : int
+}
+
+class "Window and Level (W/L)" as WL {
++windowWidth : float
++windowCenter : float
+}
+
+class "Look-Up Table (LUT)" as LUT {
++paletteName : String
++colorMap : String[]
+}
+
+' --- ASSOCIATIONS WITH CARDINALITY & READING DIRECTION ---
+
+' Ingestion & Storage
+ClinicalAnnotator "1" -- "0..*" Dataset : ingests >
+Dataset "1" -- "1.." DicomInstance : composed of >
+Dataset "1" *-- "1" Octree : indexed by >
+Dataset "1" -- "1.." Voxel : contains >
+
+' Visualization & MPR
+Clinician "1" -- "1.." MPR : navigates >
+MPR "1.." -- "1" Dataset : reslices >
+MPR "1" -- "1" WL : applies >
+MPR "1" -- "0..1" LUT : maps intensity via >
+
+' Delineation & Tissue
+ClinicalAnnotator "1" -- "0.." Mask : delineates >
+Dataset "1" -- "0.." Mask : co-registered with >
+Mask "1" -- "1.." ROI : defines >
+ROI "1" -- "0..1" Tissue : characterizes >
+
+' Quality Adjudication & Metrics
+ReviewingRadiologist "1" -- "0.." Mask : adjudicates & signs off >
+ReviewingRadiologist "1" -- "0.." DiceScore : evaluates >
+DiceScore "0..*" -- "2" Mask : compares >
+
+' Perfusion & Reporting
+ROI "1" -- "0..1" TIC : yields >
+ReviewingRadiologist "1" -- "0.." ReportSheet : generates >
+ReportSheet "1" -- "1" Dataset : summarizes >
+ReportSheet "1" -- "0.." TIC : includes >
+Oncologist "1" -- "0.." ReportSheet : reviews >
+ResearchConsumer "1" -- "0.." Mask : retrieves anonymized >
+
+' Audit & Administration
+AuditTrail "0.." -- "1" Dataset : tracks >
+AuditTrail "0.." -- "0..1" Mask : logs changes on >
+SystemAdministrator "1" -- "0..*" AuditTrail : monitors >
+@enduml
