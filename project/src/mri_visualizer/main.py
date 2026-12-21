@@ -17,6 +17,7 @@ from mri_visualizer.data.models import User, UserRole
 from mri_visualizer.logging_config import configure_logging
 from mri_visualizer.recovery.autosave import RecoveryManager
 from mri_visualizer.ui.login_dialog import LoginDialog
+from mri_visualizer.ui.study_loader_widget import StudyLoaderWidget
 
 logger = logging.getLogger(__name__)
 
@@ -65,6 +66,14 @@ def main() -> int:
     viewer = napari.Viewer(
         title=f"4D MRI Brain Tumor Visualizer — {user.full_name} ({user.role.value})"
     )
+
+    loader_widget = StudyLoaderWidget(
+        viewer=viewer,
+        db=db,
+        audit_service=audit_service,
+        current_user=user,
+    )
+    viewer.window.add_dock_widget(loader_widget, name="Study Ingestion (UC1)", area="right")
 
     # Periodic timer to flush buffered voxel-edit audit logs (keeps 60 FPS UI responsive)
     audit_timer = QTimer()
