@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mri-4d-visualizer"
+version = "0.1.0"
+description = "4D Brain Tumor MRI Visualizer and Annotation Tool (Python + Napari)"
+requires-python = ">=3.11"
+
+[project.scripts]
+mri-visualizer = "mri_visualizer.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

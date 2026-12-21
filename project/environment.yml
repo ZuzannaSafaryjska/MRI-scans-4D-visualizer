@@ -1,0 +1,43 @@
+name: mri-4d-visualizer
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.11
+  - pip
+
+  # GUI & 4D Visualization
+  - napari>=0.5
+  - pyside6
+  - qtpy
+  - pyqtgraph
+  - matplotlib
+
+  # Scientific & Medical Imaging
+  - numpy>=1.26
+  - scipy>=1.12
+  - scikit-image>=0.22
+  - dask
+  - zarr
+  - simpleitk>=2.3
+  - pydicom>=2.4
+  - nibabel>=5.2
+  - pynrrd>=1.0
+
+  # Database, Auth & Config
+  - sqlalchemy>=2.0
+  - alembic>=1.13
+  - psycopg>=3.1
+  - python-dotenv>=1.0
+  - bcrypt>=4.1
+
+  # Testing & Code Quality
+  - pytest>=8.0
+  - ruff>=0.4
+
+  # Packages installed via pip (pure Python / best maintained on PyPI)
+  - pip:
+      - highdicom>=0.22
+      - fpdf2>=2.7
+      - supabase>=2.5
+      - -e .
