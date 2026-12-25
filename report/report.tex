@@ -278,6 +278,7 @@ NFR4 & \textbf{Slice Scrubbing Responsiveness.} & Scrolling through 2D slices in
 \section{Use case model}
 
 \subsection{Study Ingestion}
+\label{use-case-model:study-ingestion}
 \begin{itemize}
     \item \textbf{Objective:} To enable loading a 4D MRI image series
     into the application and preparing volumetric data for responsive 
@@ -447,5 +448,27 @@ Table~\ref{tab:associations} specifies all structural associations modeled in th
     Audit Trail & 0..* & Annotation Mask & 0..1 & logs changes on & $\rightarrow$ \\ \hline
     System Administrator & 1 & Audit Trail & 0..* & monitors & $\rightarrow$ \\ \hline
 \end{tabularx}
+
+\section{Interaction diagrams}
+This section is focuses on the way that the user will interact with the application. Due simplicity of the Study Ingestion case (\ref{use-case-model:study-ingestion}) it shall be skipped.
+
+\subsection{Use case 2: Lesion Delineation}
+
+Figure~\ref{fig:seq_uc2} illustrates the chronological interaction between the \textit{Clinical Annotator}, the graphical user interface (\textit{MPR Viewer UI}), and the underlying domain objects during the \textit{Lesion Delineation} use case. The diagram decomposes the workflow into three distinct phases:
+
+\begin{enumerate}
+    \item \textbf{Navigate 4D MPR Views:} The annotator browses through spatial cross-sections and temporal phases ($t_0 \dots t_n$) in accordance with \textbf{FR1}. The \textit{Multi-Planar Reconstruction (MPR)} component retrieves raw, lossless 12/16-bit slice matrices from the \textit{4D MRI Dataset} (\textbf{FR3}) and automatically synchronizes the orthogonal crosshair coordinates across the Axial, Coronal, and Sagittal planes. Optional interaction fragments (\texttt{opt}) model radiometric adjustments via \textit{Window and Level (W/L)} and continuous temporal playback (\textit{Cine Looping}).
+
+    \item \textbf{Delineate Lesion (ROI / Mask Editing):} Once an active \textit{Annotation Mask} and its corresponding \textit{Region of Interest (ROI)} are initialized, the annotator enters an iterative segmentation loop. Within each iteration, an alternative fragment (\texttt{alt}) captures the selected delineation tool: manual \textit{Voxel Painting}, semi-automated \textit{Threshold-Based Growing} (which queries neighboring voxel intensities directly from the dataset), or automated \textit{Contour Interpolation} between manually drawn guide slices (\textbf{FR2}). Every modification is immediately logged in the immutable \textit{Audit Trail} to ensure full clinical traceability.
+
+    \item \textbf{Volume Computation \& Persistence:} Optionally, the annotator can trigger \textit{Volumetric Integration}, prompting the \textit{ROI} object to query the positive voxel count from the \textit{Annotation Mask} and compute the physical lesion volume in cubic centimeters ($\text{cm}^3$) using the dataset's voxel spacing (\textbf{FR6}). Finally, the completed mask is serialized into a standardized format (\textit{DICOM-SEG}, \textit{NIfTI}, or \textit{NRRD}) and persisted with crash-recovery safeguards ensuring an RPO of less than 60 seconds (\textbf{NFR1}).
+\end{enumerate}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{UC2_Lesion_Delineation_Interaction.png} % lub .png
+    \caption{Sequence diagram for UC2: Lesion Delineation.} 
+    \label{fig:seq_uc2}
+\end{figure}
 
 \end{document}
