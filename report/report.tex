@@ -454,21 +454,82 @@ This section is focuses on the way that the user will interact with the applicat
 
 \subsection{Use case 2: Lesion Delineation}
 
-Figure~\ref{fig:seq_uc2} illustrates the chronological interaction between the \textit{Clinical Annotator}, the graphical user interface (\textit{MPR Viewer UI}), and the underlying domain objects during the \textit{Lesion Delineation} use case. The diagram decomposes the workflow into three distinct phases:
+Figure~\ref{fig:seq_uc2} illustrates the chronological interaction between the \textit{Clinical Annotator}, 
+the graphical user interface (\textit{MPR Viewer UI}), and the underlying domain objects 
+during the \textit{Lesion Delineation} use case. 
+The diagram decomposes the workflow into three distinct phases:
 
 \begin{enumerate}
-    \item \textbf{Navigate 4D MPR Views:} The annotator browses through spatial cross-sections and temporal phases ($t_0 \dots t_n$) in accordance with \textbf{FR1}. The \textit{Multi-Planar Reconstruction (MPR)} component retrieves raw, lossless 12/16-bit slice matrices from the \textit{4D MRI Dataset} (\textbf{FR3}) and automatically synchronizes the orthogonal crosshair coordinates across the Axial, Coronal, and Sagittal planes. Optional interaction fragments (\texttt{opt}) model radiometric adjustments via \textit{Window and Level (W/L)} and continuous temporal playback (\textit{Cine Looping}).
+    \item \textbf{Navigate 4D MPR Views:} The annotator browses through spatial cross-sections and 
+    temporal phases ($t_0 \dots t_n$) in accordance with \textbf{FR1}. 
+    The \textit{Multi-Planar Reconstruction (MPR)} component retrieves raw, lossless 12/16-bit slice matrices 
+    from the \textit{4D MRI Dataset} (\textbf{FR3}) and automatically synchronizes the orthogonal crosshair 
+    coordinates across the Axial, Coronal, and Sagittal planes. 
+    Optional interaction fragments (\texttt{opt}) model radiometric adjustments 
+    via \textit{Window and Level (W/L)} and continuous temporal playback (\textit{Cine Looping}).
 
-    \item \textbf{Delineate Lesion (ROI / Mask Editing):} Once an active \textit{Annotation Mask} and its corresponding \textit{Region of Interest (ROI)} are initialized, the annotator enters an iterative segmentation loop. Within each iteration, an alternative fragment (\texttt{alt}) captures the selected delineation tool: manual \textit{Voxel Painting}, semi-automated \textit{Threshold-Based Growing} (which queries neighboring voxel intensities directly from the dataset), or automated \textit{Contour Interpolation} between manually drawn guide slices (\textbf{FR2}). Every modification is immediately logged in the immutable \textit{Audit Trail} to ensure full clinical traceability.
+    \item \textbf{Delineate Lesion (ROI / Mask Editing):} Once an active \textit{Annotation Mask} and 
+    its corresponding \textit{Region of Interest (ROI)} are initialized, 
+    the annotator enters an iterative segmentation loop. Within each iteration, 
+    an alternative fragment (\texttt{alt}) captures the selected 
+    delineation tool: manual \textit{Voxel Painting}, 
+    semi-automated \textit{Threshold-Based Growing} (which queries neighboring voxel intensities directly from the dataset), 
+    or automated \textit{Contour Interpolation} between manually drawn guide slices (\textbf{FR2}). 
+    Every modification is immediately logged in the immutable \textit{Audit Trail} to ensure full clinical traceability.
 
-    \item \textbf{Volume Computation \& Persistence:} Optionally, the annotator can trigger \textit{Volumetric Integration}, prompting the \textit{ROI} object to query the positive voxel count from the \textit{Annotation Mask} and compute the physical lesion volume in cubic centimeters ($\text{cm}^3$) using the dataset's voxel spacing (\textbf{FR6}). Finally, the completed mask is serialized into a standardized format (\textit{DICOM-SEG}, \textit{NIfTI}, or \textit{NRRD}) and persisted with crash-recovery safeguards ensuring an RPO of less than 60 seconds (\textbf{NFR1}).
+    \item \textbf{Volume Computation \& Persistence:} Optionally, the annotator can trigger 
+    \textit{Volumetric Integration}, prompting the \textit{ROI} object to query the positive voxel count 
+    from the \textit{Annotation Mask} and compute the physical lesion volume in cubic centimeters ($\text{cm}^3$) using 
+    the dataset's voxel spacing (\textbf{FR6}). Finally, the completed mask is serialized into a standardized format 
+    (\textit{DICOM-SEG}, \textit{NIfTI}, or \textit{NRRD}) and persisted with crash-recovery safeguards 
+    ensuring an RPO of less than 60 seconds (\textbf{NFR1}).
 \end{enumerate}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{UC2_Lesion_Delineation_Interaction.png} % lub .png
+    \includegraphics[width=\textwidth]{UC2_Lesion_Delineation_Interaction.png}
     \caption{Sequence diagram for UC2: Lesion Delineation.} 
     \label{fig:seq_uc2}
+\end{figure}
+
+\subsection{Use case 3: Quality Adjudication}
+
+Figure~\ref{fig:seq_uc3} depicts the sequence of interactions 
+between the \textit{Reviewing Radiologist}, the graphical user interface (\textit{Adjudication UI}), 
+the relevant domain objects, and the downstream actors (\textit{Oncologist} and \textit{Research Consumer}) 
+during the \textit{Quality Adjudication} workflow. The process is structured into four sequential phases:
+
+\begin{enumerate}
+    \item \textbf{Compare Multi-Observer Masks:} The \textit{Reviewing Radiologist} loads two candidate segmentations 
+    for inspection. The \textit{Dice Similarity Score} object retrieves the binary voxel arrays from the corresponding 
+    \textit{Annotation Mask} instances and computes their spatial overlap (\texttt{scoreValue} ranging from $0.0$ to $1.0$), 
+    supporting objective resolution of boundary discrepancies.
+
+    \item \textbf{Perfusion Profiling (Optional):} Modeled within an optional fragment (\texttt{opt}), 
+    the reviewer may trigger dynamic perfusion analysis on the selected mask. 
+    The \textit{Region of Interest (ROI)} samples mean signal intensities across consecutive temporal frames ($t_0 \dots t_n$) 
+    from the \textit{4D MRI Dataset} and delegates curve construction to the \textit{Time-Intensity Curve (TIC)} object. 
+    It calculates \textit{Time-to-Peak (TTP)} and \textit{Maximum Enhancement Ratio (MER)}, and automatically classifies 
+    the curve into its hemodynamic profile (Type~I, II, or~III).
+
+    \item \textbf{Sign Off Ground Truth:} Once the lesion boundaries are verified, 
+    the reviewer formally approves the final reference mask. 
+    The \textit{Annotation Mask} updates its status (\texttt{isApproved = true}) to lock it against further edits and 
+    logs the decision in the immutable \textit{Audit Trail} along with the reviewer identifier and timestamp.
+
+    \item \textbf{Clinical Report \& Dataset Distribution:} Optionally (\texttt{opt}), the \textit{Clinical Report Sheet} 
+    compiles a non-editable PDF summary combining study metadata, 
+    representative cross-sections with mask overlays, and the generated \textit{TIC} plot, delivering it to the \textit{Oncologist}. 
+    Finally, the approved and de-identified mask is serialized into a standardized format 
+    (\textit{DICOM-SEG} or \textit{NIfTI}) and made available to the \textit{Research Consumer} for 
+    further scientific analysis or AI model training.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{UC3_Quality_Adjudication_Interaction.png}
+    \caption{Sequence diagram for UC3: Quality Adjudication.}
+    \label{fig:seq_uc3}
 \end{figure}
 
 \end{document}
