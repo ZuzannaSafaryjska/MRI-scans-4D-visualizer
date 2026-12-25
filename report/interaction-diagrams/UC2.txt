@@ -1,0 +1,96 @@
+@startuml
+autonumber
+skinparam responseMessageBelowArrow true
+
+actor "Clinical Annotator" as Annotator
+participant ":MPR Viewer UI\n(Napari)" as UI
+participant ":Multi-Planar\nReconstruction (MPR)" as MPR
+participant ":Window and Level\n(W/L)" as WL
+participant ":4D MRI Dataset" as Dataset
+participant ":Annotation Mask" as Mask
+participant ":Region of Interest\n(ROI)" as ROI
+participant ":Audit Trail" as Audit
+
+== 1. Navigate 4D MPR Views ==
+Annotator -> UI : navigateSlices(plane, sliceIndex, timePhase)
+activate UI
+UI -> MPR : updatePlane(plane, sliceIndex, timePhase)
+activate MPR
+MPR -> Dataset : getSlice(plane, sliceIndex, timePhase)
+activate Dataset
+Dataset --> MPR : sliceMatrix (16-bit lossless)
+deactivate Dataset
+MPR -> MPR : synchronizeCrosshair(coordXYZ)
+MPR --> UI : renderedMPRViews (Axial, Coronal, Sagittal)
+deactivate MPR
+
+opt Adjust Window & Level (W/L)
+  Annotator -> UI : setWindowLevel(width, center)
+  UI -> WL : applyTransferFunction(width, center)
+  activate WL
+  WL --> UI : mappedIntensityBuffer
+  deactivate WL
+end
+
+opt Play Cine Loop
+  loop each frame t0 ... tn
+    Annotator -> UI : playCineLoop(fps)
+    UI -> MPR : updateTimeFrame(t)
+    MPR -> Dataset : getVolumeFrame(t)
+    Dataset --> MPR : frameData
+    MPR --> UI : updatedViews
+  end
+end
+
+== 2. Delineate Lesion (ROI / Mask Editing) ==
+Annotator -> UI : createOrSelectMask(label, isVolumetric)
+UI -> Mask : initializeMask(studyUID)
+activate Mask
+Mask -> ROI : defineROI(label, isVolumetric)
+activate ROI
+ROI --> Mask : roiRef
+deactivate ROI
+Mask --> UI : activeMask
+deactivate Mask
+
+loop Segmentation Operations
+  alt Paint Voxels (Manual)
+    Annotator -> UI : paintVoxels(coords, brushRadius)
+    UI -> Mask : updateVoxels(coords, brushRadius, value)
+  else Grow Region by Threshold (Semi-Automated)
+    Annotator -> UI : growRegion(seedVoxel, minVal, maxVal)
+    UI -> Mask : runThresholdGrowing(seedVoxel, minVal, maxVal)
+    Mask -> Dataset : queryNeighborIntensities(seedVoxel)
+    Dataset --> Mask : intensityValues
+    Mask --> UI : updatedMaskOverlay
+  else Interpolate Contours
+    Annotator -> UI : interpolateContours(sliceA, sliceB)
+    UI -> Mask : morphContours(sliceA, sliceB)
+    Mask --> UI : interpolatedSlices
+  end
+
+  Mask -> Audit : recordChange(userId, actionType, timestamp)
+  activate Audit
+  Audit --> Mask : logAck
+  deactivate Audit
+end
+
+== 3. Volume Computation & Persistence ==
+opt Compute Lesion Volume (Volumetric Integration)
+  Annotator -> UI : requestVolumeCalculation()
+  UI -> ROI : computeVolume(voxelSpacing)
+  activate ROI
+  ROI -> Mask : countPositiveVoxels()
+  Mask --> ROI : voxelCount
+  ROI --> UI : volumeCm3
+  deactivate ROI
+end
+
+Annotator -> UI : saveMask(format: DICOM-SEG/NIfTI/NRRD)
+UI -> Mask : serialize(format)
+activate Mask
+Mask --> UI : serializedFile
+deactivate Mask
+UI --> Annotator : saveConfirmation (RPO < 60s)
+deactivate UI
+@enduml

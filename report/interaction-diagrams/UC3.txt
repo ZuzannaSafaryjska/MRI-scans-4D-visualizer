@@ -1,0 +1,76 @@
+@startuml
+autonumber
+skinparam responseMessageBelowArrow true
+
+actor "Reviewing Radiologist" as Reviewer
+participant ":Adjudication UI" as UI
+participant ":Annotation Mask" as Mask
+participant ":Dice Similarity\nScore" as Dice
+participant ":Region of Interest\n(ROI)" as ROI
+participant ":Time-Intensity\nCurve (TIC)" as TIC
+participant ":4D MRI Dataset" as Dataset
+participant ":Audit Trail" as Audit
+participant ":Clinical Report\nSheet" as Report
+actor "Oncologist" as Oncologist
+actor "Research Consumer" as Researcher
+
+== 1. Compare Multi-Observer Masks ==
+Reviewer -> UI : openMasksForReview(maskA, maskB)
+activate UI
+UI -> Dice : computeOverlap(maskA, maskB)
+activate Dice
+Dice -> Mask : getBinaryVoxels(maskA, maskB)
+activate Mask
+Mask --> Dice : voxelArrays
+deactivate Mask
+Dice --> UI : scoreValue (0.0 - 1.0)
+deactivate Dice
+
+== 2. Perfusion Profiling (Optional <<extend>>) ==
+opt Perform Perfusion Profiling (TIC / TTP / MER)
+  Reviewer -> UI : runPerfusionProfiling(approvedMask)
+  UI -> ROI : extractTemporalProfile(timeFrames)
+  activate ROI
+  ROI -> Dataset : sampleMeanIntensities(roiCoords, t0..tn)
+  activate Dataset
+  Dataset --> ROI : signalSeries[]
+  deactivate Dataset
+  ROI -> TIC : generateCurve(signalSeries)
+  activate TIC
+  TIC -> TIC : calculateTTP_and_MER()
+  TIC -> TIC : classifyKineticProfile() <<Type I/II/III>>
+  TIC --> ROI : ticMetrics (curve, TTP, MER, kineticType)
+  deactivate TIC
+  ROI --> UI : perfusionSummary
+  deactivate ROI
+end
+
+== 3. Sign Off Ground Truth ==
+Reviewer -> UI : signOffGroundTruth(finalMask)
+UI -> Mask : approveMask(isApproved = true)
+activate Mask
+Mask -> Audit : logSignOff(reviewerId, maskId, timestamp)
+activate Audit
+Audit --> Mask : entryId
+deactivate Audit
+Mask --> UI : lockConfirmation
+deactivate Mask
+
+== 4. Clinical Report & Dataset Distribution ==
+opt Generate Clinical Report Sheet (PDF)
+  Reviewer -> UI : generateClinicalReport(dataset, ticMetrics)
+  UI -> Report : buildPDF(dataset, finalMask, ticMetrics)
+  activate Report
+  Report --> UI : pdfReport (fileFormat="PDF")
+  deactivate Report
+  Report -> Oncologist : deliverReport(pdfReport)
+end
+
+UI -> Mask : serializeApprovedDataset(DICOM-SEG / NIfTI)
+activate Mask
+Mask --> UI : anonymizedMaskPackage
+deactivate Mask
+UI -> Researcher : provideDataset(anonymizedMaskPackage)
+UI --> Reviewer : adjudicationComplete
+deactivate UI
+@enduml
